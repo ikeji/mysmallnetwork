@@ -747,7 +747,9 @@ func serveTCPForward(ctx context.Context, p *pool, name, target string, ln net.L
 			return
 		}
 		go func() {
-			sess, err := p.open(ctx, name, target)
+			dctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			sess, err := p.open(dctx, name, target)
+			cancel()
 			if err != nil {
 				log.Printf("%s: %v", c.RemoteAddr(), err)
 				c.Close()
@@ -809,7 +811,9 @@ func serveUDPForward(ctx context.Context, p *pool, name, target string, uc *net.
 		mu.Unlock()
 		if f == nil {
 			dst := src
-			f, err = p.openUDP(ctx, name, target, func(pl []byte) { uc.WriteToUDP(pl, dst) })
+			dctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			f, err = p.openUDP(dctx, name, target, func(pl []byte) { uc.WriteToUDP(pl, dst) })
+			cancel()
 			if err != nil {
 				log.Printf("udp %s: %v", key, err)
 				continue
